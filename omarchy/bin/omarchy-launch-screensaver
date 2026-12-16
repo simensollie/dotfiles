@@ -1,0 +1,45 @@
+#!/bin/bash
+# Pins the Solfuglen screensaver to the effects that suit it.
+#
+# The screensaver is a native binary (omarchy-screensaver) that picks at random
+# from every ttfx effect, so a phoenix gets `matrix` as often as `burn`. This
+# wrapper adds --include-effects to a plain launch and passes everything else
+# through. It replaces the old ~/.local/bin/ttfx wrapper, which the native
+# screensaver no longer calls.
+#
+# Reached two ways, because the Omarchy shell's PATH has /usr/bin first:
+#   - interactive shells: ~/.local/bin is first on PATH
+#   - idle service (`bash -lc omarchy-launch-screensaver`): a function of the
+#     same name near the top of ~/.bashrc
+#   - menu (System > Screensaver): ~/.config/omarchy/extensions/omarchy-menu.jsonc
+
+REAL=/usr/lib/omarchy-screensaver/omarchy-screensaver
+EFFECTS=burn,fireworks,smoke,beams,spray,colorshift
+
+# Guard 1: the native binary is gone or moved; hand over to the packaged launcher.
+[[ -x $REAL ]] || exec /usr/bin/omarchy-launch-screensaver "$@"
+
+# Leave the choice alone when the caller already made one, or draws other text.
+for arg in "$@"; do
+  case $arg in
+  --effect | --effect=* | --include-effects | --include-effects=* | --exclude-effects | --exclude-effects=* | \
+    -i | --input | --input=* | --input-file | --input-file=* | -h | --help | --headless)
+    exec "$REAL" "$@"
+    ;;
+  esac
+done
+
+# Guard 2: upstream dropped or renamed the flag; run unpinned and say so once a day.
+if ! "$REAL" --help 2>/dev/null | grep -q -- '--include-effects'; then
+  stamp="${XDG_CACHE_HOME:-$HOME/.cache}/solfuglen-screensaver/guard-tripped"
+  mkdir -p "${stamp%/*}"
+  if [[ ! -f $stamp ]] || (($(date +%s) - $(stat -c %Y "$stamp" 2>/dev/null || echo 0) > 86400)); then
+    touch "$stamp"
+    omarchy-notification-send -g ✋ \
+      "Screensaver no longer supports --include-effects; effect pinning disabled (~/.local/bin/omarchy-launch-screensaver)" \
+      2>/dev/null || true
+  fi
+  exec "$REAL" "$@"
+fi
+
+exec "$REAL" "$@" --include-effects "$EFFECTS"
