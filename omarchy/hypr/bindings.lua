@@ -60,10 +60,10 @@ hl.unbind("F12")
 hl.unbind("ALT + SHIFT + 4")
 hl.unbind("SUPER + SHIFT + S")  -- Was: Google Maps (new in 4.x).
 
-o.bind("PRINT", "Screenshot", "omasnap")
-o.bind("F12", "Screenshot", "omasnap")
-o.bind("ALT + SHIFT + 4", "Screenshot", "omasnap")
-o.bind("SUPER + SHIFT + S", "Screenshot", "omasnap")
+o.bind("PRINT", "Screenshot", "omasnap --editor overlay")
+o.bind("F12", "Screenshot", "omasnap --editor overlay")
+o.bind("ALT + SHIFT + 4", "Screenshot", "omasnap --editor overlay")
+o.bind("SUPER + SHIFT + S", "Screenshot", "omasnap --editor overlay")
 
 hl.layer_rule({
   match = { namespace = "^omasnap$" },
